@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Item Finder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f4f6;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #111827;
+      color: white;
+      padding: 16px;
+      text-align: center;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+    }
+    .box {
+      background: white;
+      padding: 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 8px;
+      margin-bottom: 8px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+    button {
+      background: #111827;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button.delete {
+      background: #b91c1c;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px;
+      text-align: left;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>Item Finder</h1>
+  <p>Scan QR → Choose Brand → Choose Category</p>
+</header>
+
+<div class="container">
+
+  <div class="box">
+    <h2>Search Items</h2>
+    <select id="brandSelect"></select>
+    <select id="categorySelect"></select>
+    <input id="searchInput" placeholder="Search by name">
+  </div>
+
+  <div class="box">
+    <h2>Results</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Brand</th>
+          <th>Category</th>
+        </tr>
+      </thead>
+      <tbody id="results"></tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <h2>Admin Panel</h2>
+    <input id="nameInput" placeholder="Item name">
+    <input id="brandInput" placeholder="Brand">
+    <input id="categoryInput" placeholder="Category">
+    <button onclick="addItem()">Add Item</button>
+  </div>
+
+</div>
+
+<script>
+  let items = JSON.parse(localStorage.getItem("items") || "[]");
+
+  function save() {
+    localStorage.setItem("items", JSON.stringify(items));
+  }
+
+  function addItem() {
+    const name = nameInput.value.trim();
+    const brand = brandInput.value.trim();
+    const category = categoryInput.value.trim();
+    if (!name || !brand || !category) return alert("Fill all fields");
+
+    items.push({ name, brand, category });
+    save();
+    nameInput.value = "";
+    render();
+  }
+
+  function render() {
+    const brandSet = [...new Set(items.map(i => i.brand))];
+    const categorySet = [...new Set(items.map(i => i.category))];
+
+    brandSelect.innerHTML = "<option>All Brands</option>" +
+      brandSet.map(b => `<option>${b}</option>`).join("");
+
+    categorySelect.innerHTML = "<option>All Categories</option>" +
+      categorySet.map(c => `<option>${c}</option>`).join("");
+
+    filter();
+  }
+
+  function filter() {
+    const brand = brandSelect.value;
+    const category = categorySelect.value;
+    const q = searchInput.value.toLowerCase();
+
+    results.innerHTML = items
+      .filter(i =>
+        (brand === "All Brands" || i.brand === brand) &&
+        (category === "All Categories" || i.category === category) &&
+        i.name.toLowerCase().includes(q)
+      )
+      .map(i => `
+        <tr>
+          <td>${i.name}</td>
+          <td>${i.brand}</td>
+          <td>${i.category}</td>
+        </tr>
+      `).join("");
+  }
+
+  brandSelect.onchange = filter;
+  categorySelect.onchange = filter;
+  searchInput.oninput = filter;
+
+  render();
+</script>
+
+</body>
+</html>
