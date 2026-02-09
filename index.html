@@ -1,161 +1,595 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Item Finder</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Brand → Item → Flavors</title>
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f3f4f6;
-      margin: 0;
-      padding: 0;
-    }
-    header {
-      background: #111827;
-      color: white;
-      padding: 16px;
-      text-align: center;
-    }
-    .container {
-      max-width: 900px;
-      margin: auto;
-      padding: 20px;
-    }
-    .box {
-      background: white;
-      padding: 16px;
-      border-radius: 10px;
-      margin-bottom: 16px;
-    }
+    body { font-family: Arial, sans-serif; margin: 0; background:#f6f7fb; }
+    header { padding: 16px; background:#111827; color:white; }
+    main { max-width: 980px; margin: 18px auto; padding: 0 14px 40px; }
+    .card { background:white; border-radius: 14px; padding: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.08); margin: 12px 0; }
+    h2 { margin: 0 0 10px; }
+    .row { display:flex; gap:10px; flex-wrap: wrap; align-items: end; }
     input, select, button {
-      width: 100%;
-      padding: 10px;
-      margin-top: 8px;
-      margin-bottom: 8px;
-      border-radius: 8px;
-      border: 1px solid #ccc;
-      font-size: 14px;
+      padding: 10px 12px; border-radius: 10px; border: 1px solid #d1d5db; outline: none;
+      font-size: 14px; background: white;
     }
-    button {
-      background: #111827;
-      color: white;
-      border: none;
-      cursor: pointer;
-    }
-    button.delete {
-      background: #b91c1c;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-    th, td {
-      border-bottom: 1px solid #e5e7eb;
-      padding: 10px;
-      text-align: left;
-    }
+    button { background:#111827; color:white; border:none; cursor:pointer; }
+    button.secondary { background:#e5e7eb; color:#111827; }
+    button.danger { background:#b91c1c; }
+    .small { color:#6b7280; font-size: 12px; }
+    .pill { display:inline-flex; gap:8px; align-items:center; padding: 6px 10px; border-radius: 999px; background:#eef2ff; margin:6px 6px 0 0; }
+    .pill button { padding: 6px 8px; border-radius: 999px; font-size: 12px; }
+    .list { width: 100%; border-collapse: collapse; }
+    .list th, .list td { padding: 10px; border-bottom: 1px solid #e5e7eb; text-align:left; vertical-align: top; }
+    .right { text-align:right; }
+    .hide { display:none; }
+    .notice { background:#fffbeb; border:1px solid #f59e0b33; padding:10px; border-radius:10px; }
   </style>
 </head>
-
 <body>
-
 <header>
-  <h1>Item Finder</h1>
-  <p>Scan QR → Choose Brand → Choose Category</p>
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+    <div>
+      <div style="font-size:18px;font-weight:700;">Brand → Item → Flavors</div>
+      <div class="small">Scan QR → choose brand → choose item → see flavors</div>
+    </div>
+    <button id="toggleModeBtn" class="secondary" type="button">Switch to Admin</button>
+  </div>
 </header>
 
-<div class="container">
+<main>
+  <!-- USER MODE -->
+  <section id="userMode" class="card">
+    <h2>Find Flavors</h2>
+    <div class="notice small" id="hintBox"></div>
 
-  <div class="box">
-    <h2>Search Items</h2>
-    <select id="brandSelect"></select>
-    <select id="categorySelect"></select>
-    <input id="searchInput" placeholder="Search by name">
-  </div>
+    <div class="row" style="margin-top:10px;">
+      <div>
+        <div class="small">Brand</div>
+        <select id="brandSelect"></select>
+      </div>
+      <div>
+        <div class="small">Item</div>
+        <select id="itemSelect"></select>
+      </div>
+      <div style="flex:1; min-width: 220px;">
+        <div class="small">Search (item or flavor)</div>
+        <input id="searchBox" placeholder="type name or flavor..." />
+      </div>
+      <div>
+        <button id="resetBtn" class="secondary" type="button">Reset</button>
+      </div>
+    </div>
 
-  <div class="box">
-    <h2>Results</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Brand</th>
-          <th>Category</th>
-        </tr>
-      </thead>
-      <tbody id="results"></tbody>
-    </table>
-  </div>
+    <div class="card" style="margin-top:12px;">
+      <div style="font-weight:700;">Flavors</div>
+      <div class="small" id="flavorCount" style="margin-top:4px;"></div>
+      <div id="flavorList" style="margin-top:8px;"></div>
 
-  <div class="box">
+      <div class="card" style="margin-top:12px;">
+        <div style="font-weight:700;">Matched Items</div>
+        <div class="small" id="matchCount" style="margin-top:4px;"></div>
+        <div style="overflow:auto; margin-top:8px;">
+          <table class="list">
+            <thead>
+              <tr>
+                <th>Brand</th>
+                <th>Item</th>
+                <th>Flavors</th>
+              </tr>
+            </thead>
+            <tbody id="matchBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN MODE -->
+  <section id="adminMode" class="card hide">
     <h2>Admin Panel</h2>
-    <input id="nameInput" placeholder="Item name">
-    <input id="brandInput" placeholder="Brand">
-    <input id="categoryInput" placeholder="Category">
-    <button onclick="addItem()">Add Item</button>
-  </div>
 
-</div>
+    <div class="row">
+      <div style="min-width: 220px; flex:1;">
+        <div class="small">Brand</div>
+        <input id="aBrand" placeholder="e.g. Lays" list="brandList" />
+      </div>
+      <div style="min-width: 220px; flex:1;">
+        <div class="small">Item Name</div>
+        <input id="aItem" placeholder="e.g. Chips" list="itemList" />
+      </div>
+      <div style="min-width: 240px; flex:1;">
+        <div class="small">Flavor (add one at a time)</div>
+        <input id="aFlavor" placeholder="e.g. BBQ" />
+      </div>
+      <div>
+        <button id="addFlavorBtn" type="button">Add Flavor</button>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:10px;">
+      <div style="flex:1; min-width: 220px;">
+        <div class="small">Search (admin)</div>
+        <input id="adminSearch" placeholder="search brand / item / flavor..." />
+      </div>
+      <div>
+        <button id="clearAllBtn" class="danger" type="button">Clear All</button>
+      </div>
+    </div>
+
+    <datalist id="brandList"></datalist>
+    <datalist id="itemList"></datalist>
+
+    <div class="card" style="margin-top:12px;">
+      <div style="font-weight:700;">All Brands & Items</div>
+      <div class="small">Delete flavors anytime. Delete item if needed.</div>
+
+      <div style="overflow:auto; margin-top:8px;">
+        <table class="list">
+          <thead>
+            <tr>
+              <th>Brand</th>
+              <th>Item</th>
+              <th>Flavors</th>
+              <th class="right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>QR Link Tip</h2>
+    <div class="small">
+      You can make QR codes that open with a brand selected like:<br/>
+      <span style="display:inline-block;margin-top:6px;background:#eef2ff;padding:6px 10px;border-radius:999px;">
+        ?brand=Lays
+      </span>
+      <span style="display:inline-block;margin-top:6px;background:#eef2ff;padding:6px 10px;border-radius:999px;">
+        ?brand=Lays&item=Chips
+      </span>
+    </div>
+  </section>
+</main>
 
 <script>
-  let items = JSON.parse(localStorage.getItem("items") || "[]");
+  const STORAGE_KEY = "brand_item_flavors_v2";
 
-  function save() {
-    localStorage.setItem("items", JSON.stringify(items));
+  function uid() {
+    return Math.random().toString(36).slice(2) + Date.now().toString(36);
   }
 
-  function addItem() {
-    const name = nameInput.value.trim();
-    const brand = brandInput.value.trim();
-    const category = categoryInput.value.trim();
-    if (!name || !brand || !category) return alert("Fill all fields");
-
-    items.push({ name, brand, category });
-    save();
-    nameInput.value = "";
-    render();
+  function loadData() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return d && typeof d === "object" ? d : { brands: [] };
+    } catch {
+      return { brands: [] };
+    }
+  }
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }
 
-  function render() {
-    const brandSet = [...new Set(items.map(i => i.brand))];
-    const categorySet = [...new Set(items.map(i => i.category))];
-
-    brandSelect.innerHTML = "<option>All Brands</option>" +
-      brandSet.map(b => `<option>${b}</option>`).join("");
-
-    categorySelect.innerHTML = "<option>All Categories</option>" +
-      categorySet.map(c => `<option>${c}</option>`).join("");
-
-    filter();
+  function norm(s) { return (s || "").trim(); }
+  function lower(s) { return norm(s).toLowerCase(); }
+  function escapeHtml(s) {
+    return (s ?? "").toString()
+      .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;").replaceAll("'","&#039;");
   }
 
-  function filter() {
+  let data = loadData();
+  let adminMode = false;
+
+  // Elements
+  const userModeEl = document.getElementById("userMode");
+  const adminModeEl = document.getElementById("adminMode");
+  const toggleModeBtn = document.getElementById("toggleModeBtn");
+
+  const brandSelect = document.getElementById("brandSelect");
+  const itemSelect = document.getElementById("itemSelect");
+  const searchBox = document.getElementById("searchBox");
+  const resetBtn = document.getElementById("resetBtn");
+  const hintBox = document.getElementById("hintBox");
+
+  const flavorList = document.getElementById("flavorList");
+  const flavorCount = document.getElementById("flavorCount");
+  const matchBody = document.getElementById("matchBody");
+  const matchCount = document.getElementById("matchCount");
+
+  const aBrand = document.getElementById("aBrand");
+  const aItem = document.getElementById("aItem");
+  const aFlavor = document.getElementById("aFlavor");
+  const addFlavorBtn = document.getElementById("addFlavorBtn");
+  const adminSearch = document.getElementById("adminSearch");
+  const adminBody = document.getElementById("adminBody");
+  const clearAllBtn = document.getElementById("clearAllBtn");
+
+  const brandList = document.getElementById("brandList");
+  const itemList = document.getElementById("itemList");
+
+  function setMode(isAdmin) {
+    adminMode = isAdmin;
+    userModeEl.classList.toggle("hide", adminMode);
+    adminModeEl.classList.toggle("hide", !adminMode);
+    toggleModeBtn.textContent = adminMode ? "Switch to User" : "Switch to Admin";
+  }
+
+  toggleModeBtn.addEventListener("click", () => setMode(!adminMode));
+
+  function getBrands() {
+    return data.brands.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  }
+
+  function getBrandByName(name) {
+    const n = lower(name);
+    return data.brands.find(b => lower(b.name) === n);
+  }
+
+  function ensureBrand(brandName) {
+    brandName = norm(brandName);
+    if (!brandName) return null;
+    let b = getBrandByName(brandName);
+    if (!b) {
+      b = { id: uid(), name: brandName, items: [] };
+      data.brands.push(b);
+      saveData();
+    } else if (b.name !== brandName) {
+      // keep original casing, but if user typed different casing we keep stored
+    }
+    return b;
+  }
+
+  function getItem(brandObj, itemName) {
+    const n = lower(itemName);
+    return brandObj.items.find(i => lower(i.name) === n);
+  }
+
+  function ensureItem(brandObj, itemName) {
+    itemName = norm(itemName);
+    if (!itemName) return null;
+    let it = getItem(brandObj, itemName);
+    if (!it) {
+      it = { id: uid(), name: itemName, flavors: [] };
+      brandObj.items.push(it);
+      saveData();
+    }
+    return it;
+  }
+
+  function addFlavor(brandName, itemName, flavorName) {
+    const b = ensureBrand(brandName);
+    if (!b) return "Please enter brand.";
+    const it = ensureItem(b, itemName);
+    if (!it) return "Please enter item name.";
+    flavorName = norm(flavorName);
+    if (!flavorName) return "Please enter flavor.";
+
+    const exists = it.flavors.some(f => lower(f) === lower(flavorName));
+    if (!exists) it.flavors.push(flavorName);
+
+    // sort flavors
+    it.flavors = it.flavors.slice().sort((a,b)=>a.localeCompare(b));
+
+    // cleanup empty brands/items (not needed here)
+    saveData();
+    return null;
+  }
+
+  function deleteFlavor(brandId, itemId, flavor) {
+    const b = data.brands.find(x => x.id === brandId);
+    if (!b) return;
+    const it = b.items.find(x => x.id === itemId);
+    if (!it) return;
+    it.flavors = it.flavors.filter(f => lower(f) !== lower(flavor));
+    cleanup();
+    saveData();
+  }
+
+  function deleteItem(brandId, itemId) {
+    const b = data.brands.find(x => x.id === brandId);
+    if (!b) return;
+    b.items = b.items.filter(i => i.id !== itemId);
+    cleanup();
+    saveData();
+  }
+
+  function cleanup() {
+    // remove items with no name
+    data.brands.forEach(b => {
+      b.items = b.items.filter(i => norm(i.name));
+    });
+    // remove brands with no items
+    data.brands = data.brands.filter(b => b.items && b.items.length > 0 && norm(b.name));
+  }
+
+  function setSelectOptions(selectEl, options, includeAll=true, allLabel="All") {
+    const current = selectEl.value;
+    selectEl.innerHTML = "";
+    if (includeAll) {
+      const opt = document.createElement("option");
+      opt.value = "ALL";
+      opt.textContent = allLabel;
+      selectEl.appendChild(opt);
+    }
+    for (const o of options) {
+      const opt = document.createElement("option");
+      opt.value = o;
+      opt.textContent = o;
+      selectEl.appendChild(opt);
+    }
+    if ([...selectEl.options].some(o => o.value === current)) {
+      selectEl.value = current;
+    }
+  }
+
+  function renderDatalists() {
+    const brands = getBrands().map(b => b.name);
+    brandList.innerHTML = brands.map(b => `<option value="${escapeHtml(b)}"></option>`).join("");
+
+    const allItems = [];
+    data.brands.forEach(b => b.items.forEach(i => allItems.push(i.name)));
+    const uniqueItems = [...new Set(allItems.map(lower))];
+    const itemsCased = [];
+    uniqueItems.forEach(li => {
+      // pick first matching cased name
+      for (const b of data.brands) {
+        const found = b.items.find(i => lower(i.name) === li);
+        if (found) { itemsCased.push(found.name); break; }
+      }
+    });
+    itemsCased.sort((a,b)=>a.localeCompare(b));
+    itemList.innerHTML = itemsCased.map(i => `<option value="${escapeHtml(i)}"></option>`).join("");
+  }
+
+  function renderUserFilters() {
+    const brands = getBrands().map(b => b.name);
+    setSelectOptions(brandSelect, brands, true, "All Brands");
+
+    let items = [];
+    const selectedBrand = brandSelect.value;
+
+    if (selectedBrand !== "ALL") {
+      const b = getBrandByName(selectedBrand);
+      if (b) items = b.items.map(i => i.name).sort((a,b)=>a.localeCompare(b));
+    } else {
+      // all items across all brands
+      const tmp = [];
+      data.brands.forEach(b => b.items.forEach(i => tmp.push(i.name)));
+      items = [...new Set(tmp.map(lower))].map(li => {
+        for (const b of data.brands) {
+          const found = b.items.find(i => lower(i.name) === li);
+          if (found) return found.name;
+        }
+        return li;
+      }).sort((a,b)=>a.localeCompare(b));
+    }
+
+    setSelectOptions(itemSelect, items, true, "All Items");
+
+    // If current selection invalid, reset
+    if (![...brandSelect.options].some(o => o.value === brandSelect.value)) brandSelect.value = "ALL";
+    if (![...itemSelect.options].some(o => o.value === itemSelect.value)) itemSelect.value = "ALL";
+  }
+
+  function getSelectedFlavors() {
     const brand = brandSelect.value;
-    const category = categorySelect.value;
-    const q = searchInput.value.toLowerCase();
+    const item = itemSelect.value;
 
-    results.innerHTML = items
-      .filter(i =>
-        (brand === "All Brands" || i.brand === brand) &&
-        (category === "All Categories" || i.category === category) &&
-        i.name.toLowerCase().includes(q)
-      )
-      .map(i => `
-        <tr>
-          <td>${i.name}</td>
-          <td>${i.brand}</td>
-          <td>${i.category}</td>
-        </tr>
-      `).join("");
+    if (brand === "ALL" || item === "ALL") return [];
+
+    const b = getBrandByName(brand);
+    if (!b) return [];
+    const it = b.items.find(i => lower(i.name) === lower(item));
+    if (!it) return [];
+    return it.flavors || [];
   }
 
-  brandSelect.onchange = filter;
-  categorySelect.onchange = filter;
-  searchInput.oninput = filter;
+  function renderFlavorList() {
+    const flavors = getSelectedFlavors();
+    flavorCount.textContent = flavors.length ? `${flavors.length} flavor(s)` : "No flavors to show (pick Brand + Item).";
 
-  render();
+    if (!flavors.length) {
+      flavorList.innerHTML = `<div class="small">Select a brand and item to see flavors.</div>`;
+      return;
+    }
+
+    flavorList.innerHTML = flavors.map(f => `<span class="pill">${escapeHtml(f)}</span>`).join("");
+  }
+
+  function getAllRows() {
+    const rows = [];
+    data.brands.forEach(b => {
+      b.items.forEach(i => {
+        rows.push({
+          brandId: b.id,
+          itemId: i.id,
+          brand: b.name,
+          item: i.name,
+          flavors: (i.flavors || []).slice()
+        });
+      });
+    });
+    return rows;
+  }
+
+  function renderMatchedTable() {
+    const q = lower(searchBox.value);
+    const selBrand = brandSelect.value;
+    const selItem = itemSelect.value;
+
+    let rows = getAllRows();
+
+    if (selBrand !== "ALL") rows = rows.filter(r => lower(r.brand) === lower(selBrand));
+    if (selItem !== "ALL") rows = rows.filter(r => lower(r.item) === lower(selItem));
+
+    if (q) {
+      rows = rows.filter(r => {
+        if (lower(r.brand).includes(q)) return true;
+        if (lower(r.item).includes(q)) return true;
+        return r.flavors.some(f => lower(f).includes(q));
+      });
+    }
+
+    matchCount.textContent = `${rows.length} item(s) matched`;
+
+    matchBody.innerHTML = rows.map(r => `
+      <tr>
+        <td>${escapeHtml(r.brand)}</td>
+        <td><strong>${escapeHtml(r.item)}</strong></td>
+        <td>${r.flavors.length ? r.flavors.map(f => `<span class="pill">${escapeHtml(f)}</span>`).join("") : `<span class="small">No flavors</span>`}</td>
+      </tr>
+    `).join("") || `<tr><td colspan="3" class="small">No matches.</td></tr>`;
+  }
+
+  function renderAdminTable() {
+    const q = lower(adminSearch.value);
+    let rows = getAllRows();
+
+    if (q) {
+      rows = rows.filter(r => {
+        if (lower(r.brand).includes(q)) return true;
+        if (lower(r.item).includes(q)) return true;
+        return r.flavors.some(f => lower(f).includes(q));
+      });
+    }
+
+    adminBody.innerHTML = rows.map(r => `
+      <tr>
+        <td>${escapeHtml(r.brand)}</td>
+        <td><strong>${escapeHtml(r.item)}</strong></td>
+        <td>
+          ${r.flavors.length ? r.flavors.map(f => `
+            <span class="pill">
+              ${escapeHtml(f)}
+              <button class="danger" data-delflavor="1" data-bid="${escapeHtml(r.brandId)}" data-iid="${escapeHtml(r.itemId)}" data-flavor="${escapeHtml(f)}" type="button">X</button>
+            </span>
+          `).join("") : `<span class="small">No flavors yet</span>`}
+        </td>
+        <td class="right">
+          <button class="danger" data-delitem="1" data-bid="${escapeHtml(r.brandId)}" data-iid="${escapeHtml(r.itemId)}" type="button">Delete Item</button>
+        </td>
+      </tr>
+    `).join("") || `<tr><td colspan="4" class="small">No data yet. Add brand + item + flavor above.</td></tr>`;
+
+    // hook flavor deletes
+    adminBody.querySelectorAll("button[data-delflavor]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const bid = btn.getAttribute("data-bid");
+        const iid = btn.getAttribute("data-iid");
+        const fl = btn.getAttribute("data-flavor");
+        deleteFlavor(bid, iid, fl);
+        refreshAll();
+      });
+    });
+
+    // hook item deletes
+    adminBody.querySelectorAll("button[data-delitem]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const bid = btn.getAttribute("data-bid");
+        const iid = btn.getAttribute("data-iid");
+        deleteItem(bid, iid);
+        refreshAll();
+      });
+    });
+  }
+
+  function readParams() {
+    const p = new URLSearchParams(location.search);
+    return { brand: p.get("brand"), item: p.get("item") };
+  }
+
+  function showHint() {
+    const { brand, item } = readParams();
+    if (!brand && !item) {
+      hintBox.textContent = "Tip: you can use QR like ?brand=Lays or ?brand=Lays&item=Chips to open with filters selected.";
+    } else {
+      hintBox.textContent = `Opened from QR link with: ${brand ? "brand=" + brand : ""} ${item ? " item=" + item : ""}`.trim();
+    }
+  }
+
+  function applyParamsToFilters() {
+    const { brand, item } = readParams();
+    renderUserFilters();
+
+    if (brand) {
+      const opt = [...brandSelect.options].find(o => lower(o.value) === lower(brand));
+      if (opt) brandSelect.value = opt.value;
+    }
+    renderUserFilters();
+
+    if (item) {
+      const opt = [...itemSelect.options].find(o => lower(o.value) === lower(item));
+      if (opt) itemSelect.value = opt.value;
+    }
+
+    renderFlavorList();
+    renderMatchedTable();
+    showHint();
+  }
+
+  function refreshAll() {
+    cleanup();
+    saveData();
+    renderDatalists();
+    renderUserFilters();
+    renderFlavorList();
+    renderMatchedTable();
+    renderAdminTable();
+    showHint();
+  }
+
+  // Events
+  brandSelect.addEventListener("change", () => { renderUserFilters(); renderFlavorList(); renderMatchedTable(); });
+  itemSelect.addEventListener("change", () => { renderFlavorList(); renderMatchedTable(); });
+  searchBox.addEventListener("input", () => { renderMatchedTable(); });
+  adminSearch.addEventListener("input", renderAdminTable);
+
+  resetBtn.addEventListener("click", () => {
+    brandSelect.value = "ALL";
+    itemSelect.value = "ALL";
+    searchBox.value = "";
+    history.replaceState({}, "", location.pathname);
+    refreshAll();
+  });
+
+  addFlavorBtn.addEventListener("click", () => {
+    const err = addFlavor(aBrand.value, aItem.value, aFlavor.value);
+    if (err) { alert(err); return; }
+    aFlavor.value = "";
+    refreshAll();
+  });
+
+  clearAllBtn.addEventListener("click", () => {
+    if (!confirm("Delete ALL brands, items, and flavors?")) return;
+    data = { brands: [] };
+    saveData();
+    refreshAll();
+  });
+
+  // Seed example if empty (you can delete later)
+  if (!data.brands || data.brands.length === 0) {
+    data = {
+      brands: [
+        { id: uid(), name: "Lays", items: [
+          { id: uid(), name: "Chips", flavors: ["Classic", "BBQ", "Sour Cream"] }
+        ]},
+        { id: uid(), name: "Coca Cola", items: [
+          { id: uid(), name: "Coke", flavors: ["Original", "Cherry", "Vanilla"] }
+        ]}
+      ]
+    };
+    saveData();
+  }
+
+  setMode(false);
+  refreshAll();
+  applyParamsToFilters();
 </script>
-
 </body>
 </html>
